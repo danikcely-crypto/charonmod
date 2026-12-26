@@ -1,15 +1,15 @@
 package com.spice.charonmod;
 
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 
 public class ModSounds {
-    public static final Identifier VAPE_PUFF_ID = Identifier.of(CharonMod.MOD_ID, "vape_puff");
-    public static final SoundEvent VAPE_PUFF = SoundEvent.of(VAPE_PUFF_ID);
+    public static final ResourceLocation VAPE_PUFF_ID = ResourceLocation.fromNamespaceAndPath(CharonMod.MOD_ID, "vape_puff");
+    public static final SoundEvent VAPE_PUFF = SoundEvent.createVariableRangeEvent(VAPE_PUFF_ID);
 
     public static void registerSounds() {
-        Registry.register(Registries.SOUND_EVENT, VAPE_PUFF_ID, VAPE_PUFF);
+        Registry.register(BuiltInRegistries.SOUND_EVENT, VAPE_PUFF_ID, VAPE_PUFF);
     }
 }

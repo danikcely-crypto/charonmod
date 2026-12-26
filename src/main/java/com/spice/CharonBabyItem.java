@@ -1,94 +1,97 @@
 package com.spice.charonmod;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.consume.UseAction;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 public class CharonBabyItem extends Item {
-    public CharonBabyItem(Settings settings) {
-        super(settings);
+    public CharonBabyItem(Properties properties) {
+        super(properties);
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        ItemStack stack = user.getStackInHand(hand);
-        if (stack.getDamage() >= stack.getMaxDamage() - 1) {
-            return ActionResult.FAIL;
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (stack.getDamageValue() >= stack.getMaxDamage() - 1) {
+            return InteractionResult.FAIL;
         }
 
-        user.setCurrentHand(hand);
+        player.startUsingItem(hand);
 
-        if (!world.isClient) {
-            world.playSound(
+        if (!level.isClientSide) {
+            level.playSound(
                 null,
-                user.getX(), user.getY(), user.getZ(),
+                player.getX(), player.getY(), player.getZ(),
                 ModSounds.VAPE_PUFF,
-                SoundCategory.PLAYERS,
+                SoundSource.PLAYERS,
                 0.8f,
-                0.95f + world.random.nextFloat() * 0.1f
+                0.95f + level.random.nextFloat() * 0.1f
             );
         }
-        return ActionResult.CONSUME;
+        return InteractionResult.CONSUME;
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
         return 40;
     }
 
     @Override
-    public UseAction getUseAction(ItemStack stack) {
-        return UseAction.TOOT_HORN;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.TOOT_HORN;
     }
 
     @Override
-    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        int ticksUsed = this.getMaxUseTime(stack, user) - remainingUseTicks;
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
+        int ticksUsed = this.getUseDuration(stack, entity) - timeLeft;
         if (ticksUsed < 5) return false;
 
-        releaseVapor(world, user, ticksUsed);
-        if (user instanceof PlayerEntity player && !player.isCreative()) {
-            stack.damage(1, player, LivingEntity.getSlotForHand(user.getActiveHand()));
+        releaseVapor(level, entity, ticksUsed);
+        if (entity instanceof Player player && !player.getAbilities().instabuild) {
+            EquipmentSlot slot = entity.getUsedItemHand() == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+            stack.hurtAndBreak(1, player, slot);
         }
         return true;
     }
 
     @Override
-    public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
-        releaseVapor(world, user, 40);
-        if (user instanceof PlayerEntity player && !player.isCreative()) {
-            stack.damage(1, player, LivingEntity.getSlotForHand(user.getActiveHand()));
+    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+        releaseVapor(level, entity, 40);
+        if (entity instanceof Player player && !player.getAbilities().instabuild) {
+            EquipmentSlot slot = entity.getUsedItemHand() == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+            stack.hurtAndBreak(1, player, slot);
         }
         return stack;
     }
 
-    private void releaseVapor(World world, LivingEntity user, int power) {
-        if (world instanceof ServerWorld serverWorld) {
-            Vec3d look = user.getRotationVector();
-            Vec3d mouthPos = user.getEyePos().add(look.multiply(0.4)).add(0, -0.15, 0);
+    private void releaseVapor(Level level, LivingEntity entity, int power) {
+        if (level instanceof ServerLevel serverLevel) {
+            Vec3 look = entity.getLookAngle();
+            Vec3 mouthPos = entity.getEyePosition().add(look.scale(0.4)).add(0, -0.15, 0);
 
             int smokeCount = Math.min(70, 20 + power * 2);
 
             for (int i = 0; i < smokeCount; i++) {
                 double spread = 0.08 + (power / 100.0);
-                double vx = look.x * (0.15 + world.random.nextDouble() * 0.25) + (world.random.nextDouble() - 0.5) * spread;
-                double vy = look.y * (0.15 + world.random.nextDouble() * 0.2) + (world.random.nextDouble() - 0.5) * spread + 0.02;
-                double vz = look.z * (0.15 + world.random.nextDouble() * 0.25) + (world.random.nextDouble() - 0.5) * spread;
+                double vx = look.x * (0.15 + level.random.nextDouble() * 0.25) + (level.random.nextDouble() - 0.5) * spread;
+                double vy = look.y * (0.15 + level.random.nextDouble() * 0.2) + (level.random.nextDouble() - 0.5) * spread + 0.02;
+                double vz = look.z * (0.15 + level.random.nextDouble() * 0.25) + (level.random.nextDouble() - 0.5) * spread;
 
                 if (i % 2 == 0) {
-                    serverWorld.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
+                    serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
                         mouthPos.x, mouthPos.y, mouthPos.z, 0, vx, vy, vz, 0.05);
                 } else {
-                    serverWorld.spawnParticles(ParticleTypes.CLOUD,
+                    serverLevel.sendParticles(ParticleTypes.CLOUD,
                         mouthPos.x, mouthPos.y, mouthPos.z, 0, vx, vy, vz, 0.03);
                 }
             }
