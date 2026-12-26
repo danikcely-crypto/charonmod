@@ -28,14 +28,14 @@ public class CharonBabyItem extends Item {
 
         player.startUsingItem(hand);
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.playSound(
                 null,
                 player.getX(), player.getY(), player.getZ(),
                 ModSounds.VAPE_PUFF,
                 SoundSource.PLAYERS,
                 0.8f,
-                0.95f + level.random.nextFloat() * 0.1f
+                0.95f + level.getRandom().nextFloat() * 0.1f
             );
         }
         return InteractionResult.CONSUME;
@@ -83,9 +83,9 @@ public class CharonBabyItem extends Item {
 
             for (int i = 0; i < smokeCount; i++) {
                 double spread = 0.08 + (power / 100.0);
-                double vx = look.x * (0.15 + level.random.nextDouble() * 0.25) + (level.random.nextDouble() - 0.5) * spread;
-                double vy = look.y * (0.15 + level.random.nextDouble() * 0.2) + (level.random.nextDouble() - 0.5) * spread + 0.02;
-                double vz = look.z * (0.15 + level.random.nextDouble() * 0.25) + (level.random.nextDouble() - 0.5) * spread;
+                double vx = look.x * (0.15 + level.getRandom().nextDouble() * 0.25) + (level.getRandom().nextDouble() - 0.5) * spread;
+                double vy = look.y * (0.15 + level.getRandom().nextDouble() * 0.2) + (level.getRandom().nextDouble() - 0.5) * spread + 0.02;
+                double vz = look.z * (0.15 + level.getRandom().nextDouble() * 0.25) + (level.getRandom().nextDouble() - 0.5) * spread;
 
                 if (i % 2 == 0) {
                     serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
@@ -98,3 +98,4 @@ public class CharonBabyItem extends Item {
         }
     }
 }
+
